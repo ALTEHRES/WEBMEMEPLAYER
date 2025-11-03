@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WEBMEMEPLAYER</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            color: #fff;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 200px;
+            background: linear-gradient(180deg, rgba(139, 0, 0, 0.15) 0%, transparent 100%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 200px;
+            background: linear-gradient(0deg, rgba(139, 0, 0, 0.15) 0%, transparent 100%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-align: center;
+            letter-spacing: 8px;
+            text-transform: uppercase;
+            background: linear-gradient(135deg, #fff 0%, #999 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(255,255,255,0.1);
+        }
+
+        .cinema-bars {
+            position: fixed;
+            width: 100%;
+            height: 80px;
+            background: #000;
+            z-index: 2;
+            box-shadow: 0 0 40px rgba(0,0,0,0.8);
+        }
+
+        .cinema-bars.top {
+            top: 0;
+            left: 0;
+        }
+
+        .cinema-bars.bottom {
+            bottom: 0;
+            left: 0;
+        }
+
+        .video-card {
+            background: linear-gradient(135deg, #1a1a1a 0%, #0d0d0d 100%);
+            border: 2px solid #333;
+            padding: 80px 50px;
+            text-align: center;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+
+        .video-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+            transition: left 0.6s;
+        }
+
+        .video-card:hover::before {
+            left: 100%;
+        }
+
+        .video-card:hover {
+            border-color: #8B0000;
+            box-shadow: 0 20px 80px rgba(139, 0, 0, 0.3);
+            transform: translateY(-5px);
+        }
+
+        .video-number {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            font-size: 4rem;
+            font-weight: 900;
+            color: #8B0000;
+            opacity: 0.15;
+            line-height: 1;
+        }
+
+        .video-title {
+            font-size: 2.2rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            line-height: 1.3;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+            position: relative;
+            z-index: 1;
+        }
+
+        .video-info {
+            font-size: 1rem;
+            opacity: 0.5;
+            margin-bottom: 50px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-weight: 300;
+        }
+
+        .play-button {
+            background: linear-gradient(135deg, #8B0000 0%, #660000 100%);
+            color: #fff;
+            border: 2px solid #8B0000;
+            padding: 25px 60px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(139, 0, 0, 0.4);
+        }
+
+        .play-button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .play-button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .play-button:hover {
+            background: linear-gradient(135deg, #A00000 0%, #770000 100%);
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(139, 0, 0, 0.6);
+        }
+
+        .play-button:active {
+            transform: translateY(-1px);
+        }
+
+        .play-button span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: transparent;
+            color: #fff;
+            border: 2px solid #fff;
+            padding: 18px 45px;
+            font-size: 1rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: #fff;
+            transition: left 0.3s;
+            z-index: 0;
+        }
+
+        button:hover::before {
+            left: 0;
+        }
+
+        button:hover {
+            color: #000;
+            border-color: #fff;
+            box-shadow: 0 5px 20px rgba(255,255,255,0.3);
+        }
+
+        button span {
+            position: relative;
+            z-index: 1;
+        }
+
+        button.secondary {
+            border-color: #8B0000;
+            color: #8B0000;
+        }
+
+        button.secondary::before {
+            background: #8B0000;
+        }
+
+        button.secondary:hover {
+            color: #fff;
+            border-color: #8B0000;
+            box-shadow: 0 5px 20px rgba(139, 0, 0, 0.4);
+        }
+
+        .counter {
+            text-align: center;
+            font-size: 1.1rem;
+            opacity: 0.6;
+            letter-spacing: 3px;
+            font-weight: 300;
+        }
+
+        .counter span {
+            font-weight: 600;
+            color: #8B0000;
+        }
+
+        .instruction {
+            text-align: center;
+            font-size: 0.85rem;
+            opacity: 0.4;
+            font-style: italic;
+            letter-spacing: 1px;
+        }
+
+        .film-strip {
+            position: fixed;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 400px;
+            background: repeating-linear-gradient(
+                0deg,
+                #1a1a1a 0px,
+                #1a1a1a 20px,
+                #000 20px,
+                #000 30px
+            );
+            opacity: 0.3;
+            z-index: 0;
+        }
+
+        .film-strip.right {
+            left: auto;
+            right: 0;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8rem;
+                letter-spacing: 4px;
+            }
+
+            .video-card {
+                padding: 50px 30px;
+            }
+
+            .video-title {
+                font-size: 1.5rem;
+            }
+
+            .play-button {
+                padding: 20px 40px;
+                font-size: 1rem;
+            }
+
+            .film-strip {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="cinema-bars top"></div>
+    <div class="cinema-bars bottom"></div>
+    <div class="film-strip"></div>
+    <div class="film-strip right"></div>
+
+    <div class="container">
+        <h1>🎬 WEBMEME PLAYER</h1>
+        
+        <div class="video-card">
+            <div class="video-number" id="videoNumber">01</div>
+            <div class="video-title" id="videoTitle">Chargement...</div>
+            <div class="video-info">Prêt pour le visionnage</div>
+            <a id="playButton" class="play-button" href="#" target="_blank">
+                <span>▶ Lire maintenant</span>
+            </a>
+        </div>
+
+        <div class="controls">
+            <button onclick="nextVideo()"><span>Next</span></button>
+            <button class="secondary" onclick="playAndNext()"><span>Lire & Next</span></button>
+        </div>
+
+        <div class="counter">
+            Vidéo <span id="counter">0</span> / <span id="total">0</span>
+        </div>
+
+        <div class="instruction">
+            Signed by NGINEERINGLAUGH 2025
+        </div>
+    </div>
+
+    <script>
+        const videos = [
+            { title: "Hippopotame allons allons", url: "https://youtube.com/shorts/9cvEl_J1C4c" },
+            { title: "Je roucoule", url: "https://youtu.be/MKr1CA1r5s4" },
+            { title: "Dehoooors", url: "https://youtube.com/shorts/QbQ6WOfcxcU" },
+            { title: "Ouais ça doit être ça ouais", url: "https://youtube.com/shorts/cpG21CNYe04" },
+            { title: "Tu touches à ma sensibilité", url: "https://youtu.be/yGoaGeGbF1k" },
+            { title: "Etienne le bolideur", url: "https://youtu.be/yGoaGeGbF1k" },
+            { title: "Eddy Malou", url: "https://youtu.be/ULK2E_qxyAc" },
+            { title: "Ça va péter", url: "https://youtu.be/tX0oyVX8KWE" },
+            { title: "Ma libellule", url: "https://youtube.com/shorts/UJ3TOP3bBN0" },
+            { title: "Karim tu fais la misère", url: "https://youtu.be/RGSQ5da3-IQ" },
+            { title: "Minimum chargeur camembert", url: "https://youtube.com/shorts/8NUvbZtAca4" },
+            { title: "Goûter le Nutella", url: "https://youtube.com/shorts/q0j47lPbybk" },
+            { title: "Nicole j'ai envie toi", url: "https://youtu.be/KvDu2YOGEdA" },
+            { title: "Baptiste t'es pas net", url: "https://youtu.be/rwQxfMLRTY8" },
+            { title: "Ah bah bravo Nils", url: "https://youtu.be/hYfz5adLxJc" },
+            { title: "Les calculs sont pas bons", url: "https://youtu.be/omDR2yzaIxU" },
+            { title: "La mer noire", url: "https://youtu.be/4xmCe_PQybE" },
+            { title: "Les angles morts", url: "https://youtube.com/shorts/OjgRsLvFbuM" },
+            { title: "Babana calme toi", url: "https://youtube.com/shorts/1Q45NILfMUE" },
+            { title: "Tout doux le loup", url: "https://youtube.com/shorts/PQp1l9FYhlM" },
+            { title: "Ah là on est bien", url: "https://youtu.be/SRd6dLqcVQQ" },
+            { title: "Hmmmm canicule", url: "https://youtube.com/shorts/vg_1HwSvvO0" },
+            { title: "10 balle chèvre", url: "https://youtube.com/shorts/lMLPItiDoM4" },
+            { title: "Tunnel infini", url: "https://youtube.com/shorts/0JekJ6jtALI" },
+            { title: "Y'a pas de panneau", url: "https://youtu.be/ce6Xlp5rQGY" },
+            { title: "Madame la directrice dégât dégât", url: "https://youtube.com/shorts/6l9nzO7Y54U" },
+            { title: "La moula la moula", url: "https://youtube.com/shorts/b5GLCOxt1jA" },
+            { title: "Blaisou blaisou", url: "https://youtube.com/shorts/b-Ui_IG7xyM" },
+            { title: "Tequila Heineken", url: "https://youtu.be/WKuaf3nepF0" },
+            { title: "Quand ton oncle raconte histoires de foot", url: "https://youtube.com/shorts/xYCZOmRtTbc" },
+            { title: "Je suis au taff", url: "https://youtube.com/shorts/QNblBrfUyjI" },
+            { title: "Rends moi mes chips", url: "https://youtu.be/pCd905wqB1w" },
+            { title: "Oh je suis foutu", url: "https://youtu.be/HikBRlJp3Mo" },
+            { title: "Madame Zizi", url: "https://youtube.com/shorts/GMjI9s-a_gw" }
+        ];
+
+        let playedVideos = [];
+        let currentVideo = null;
+
+        function getRandomVideo() {
+            if (playedVideos.length === videos.length) {
+                playedVideos = [];
+            }
+
+            let availableVideos = videos.filter((v, i) => !playedVideos.includes(i));
+            let randomIndex = Math.floor(Math.random() * availableVideos.length);
+            let selectedVideo = availableVideos[randomIndex];
+            
+            let currentIndex = videos.indexOf(selectedVideo);
+            playedVideos.push(currentIndex);
+
+            return selectedVideo;
+        }
+
+        function displayVideo(video) {
+            currentVideo = video;
+            document.getElementById('videoTitle').textContent = video.title;
+            document.getElementById('playButton').href = video.url;
+            document.getElementById('counter').textContent = playedVideos.length;
+            document.getElementById('videoNumber').textContent = String(playedVideos.length).padStart(2, '0');
+        }
+
+        function nextVideo() {
+            let video = getRandomVideo();
+            displayVideo(video);
+        }
+
+        function playAndNext() {
+            if (currentVideo) {
+                window.open(currentVideo.url, '_blank');
+                setTimeout(() => {
+                    nextVideo();
+                }, 500);
+            }
+        }
+
+        document.getElementById('total').textContent = videos.length;
+        nextVideo();
+    </script>
+</body>
+</html>
